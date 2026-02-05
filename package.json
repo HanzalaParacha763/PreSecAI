@@ -1,0 +1,118 @@
+{
+  "name": "presec-ai",
+  "displayName": "PreSec AI - Security Assistant",
+  "publisher": "hani",
+  "version": "1.0.0",
+  "description": "AI-powered security analysis and vulnerability detection for your code",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Linters", "Other", "Security"],
+  "keywords": ["security", "ai", "vulnerability", "code analysis", "static analysis"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "presecAIContainer",
+          "title": "PreSec AI",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "presecAIContainer": [
+        {
+          "id": "presecAIView",
+          "name": "Security Analysis",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "presec-ai.openUI",
+        "title": "Open PreSec AI",
+        "category": "Security"
+      },
+      {
+        "command": "presec-ai.analyzeCurrentFile",
+        "title": "🔍 Analyze Current File",
+        "category": "Security"
+      },
+      {
+        "command": "presec-ai.scanProject",
+        "title": "📊 Full Security Scan",
+        "category": "Security"
+      },
+      {
+        "command": "presec-ai.fixAll",
+        "title": "⚡ Apply All Security Fixes",
+        "category": "Security"
+      },
+      {
+        "command": "presec-ai.exportReport",
+        "title": "📄 Export Security Report",
+        "category": "Security"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "presec-ai.analyzeCurrentFile",
+          "group": "navigation",
+          "when": "editorTextFocus"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "presec-ai.scanProject",
+          "when": "view == presecAIView",
+          "group": "navigation"
+        },
+        {
+          "command": "presec-ai.exportReport",
+          "when": "view == presecAIView",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "presec-ai.analyzeCurrentFile",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "presec-ai.scanProject"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PreSec AI",
+      "properties": {
+        "presecAI.autoScan": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically scan files when opened"
+        },
+        "presecAI.severityLevel": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "default": "medium",
+          "description": "Minimum severity level to show"
+        },
+        "presecAI.contextSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["git", "comments", "filenames", "todos"]
+          },
+          "default": ["git", "comments", "todos"],
+          "description": "Sources to extract context from"
+        }
+      }
+    }
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

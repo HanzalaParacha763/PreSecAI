@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PreSec AI - Security Analysis</title>
+    <link rel="stylesheet" href="./media/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Inline critical styles */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #569cd6;
+            font-size: 14px;
+        }
+        
+        .loading-spinner {
+            border: 3px solid #3e3e3e;
+            border-top: 3px solid #569cd6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading">
+        <div class="loading-spinner"></div>
+        <span>Loading PreSec AI...</span>
+    </div>
+    
+    <div id="mainContent" class="container" style="display: none;">
+        <!-- Header -->
+        <header class="header">
+            <h1><i class="fas fa-shield-alt"></i> SecureCode AI</h1>
+            <p class="subtitle">AI Security Assistant</p>
+        </header>
+
+        <!-- Task Context Section -->
+        <section class="section">
+            <div class="context-header">
+                <h2><i class="fas fa-tasks"></i> Sprint / Task Context</h2>
+                <div class="context-controls">
+                    <button id="fetchContextBtn" class="btn btn-small" title="Fetch from current source">
+                        <i class="fas fa-sync"></i> Fetch Context
+                    </button>
+                    <div class="dropdown">
+                        <button class="btn btn-small dropdown-toggle">
+                            <i class="fas fa-download"></i> Source
+                        </button>
+                        <div class="dropdown-menu">
+                            <a href="#" data-source="auto">Auto Detect</a>
+                            <a href="#" data-source="git">Git Branch</a>
+                            <a href="#" data-source="vscode">VS Code Tasks</a>
+                            <a href="#" data-source="file">File Comments</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="context-input">
+                <textarea id="taskContext" placeholder="Enter JIRA ticket, task description, or other context..."></textarea>
+                <div class="context-buttons">
+                    <button id="updateContextBtn" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Update Context
+                    </button>
+                </div>
+            </div>
+            
+            <div id="contextSummary" class="context-summary">
+                <div class="summary-header">
+                    <h3><i class="fas fa-info-circle"></i> Context Summary</h3>
+                    <span class="context-source" id="contextSource">Manual input</span>
+                </div>
+                <div class="summary-content">
+                    <div class="summary-row">
+                        <div class="summary-item">
+                            <span class="summary-label">Sprint:</span>
+                            <span class="summary-value" id="sprintValue">Current Sprint</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Priority:</span>
+                            <span class="summary-value priority-medium" id="priorityValue">Medium</span>
+                        </div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-item">
+                            <span class="summary-label">Task:</span>
+                            <span class="summary-value" id="taskValue">General Development</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Status:</span>
+                            <span class="summary-value" id="statusValue">In Progress</span>
+                        </div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-item full-width">
+                            <span class="summary-label">Assignee:</span>
+                            <span class="summary-value" id="assigneeValue">Developer</span>
+                        </div>
+                    </div>
+                    <div class="summary-content-full">
+                        <span class="summary-label">Summary:</span>
+                        <p class="summary-text" id="summaryText">
+                            Analyzing task: No context detected. Working on general development tasks.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analysis Controls -->
+        <section class="section controls">
+            <button id="analyzeBtn" class="btn btn-analyze">
+                <i class="fas fa-search"></i> Analyze Current File
+            </button>
+            <button id="scanBtn" class="btn btn-scan">
+                <i class="fas fa-project-diagram"></i> Scan Project
+            </button>
+        </section>
+
+        <!-- Suggestions Section -->
+        <section class="section">
+            <h2><i class="fas fa-lightbulb"></i> Suggestions</h2>
+            <div id="suggestionsList" class="suggestions-list">
+                <div class="empty-state">
+                    <i class="fas fa-lightbulb"></i>
+                    <p>No suggestions yet. Analyze a file to see security recommendations.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CVE Lookup Section -->
+        <section class="section">
+            <h2><i class="fas fa-bug"></i> CVE Lookup</h2>
+            <div class="table-container">
+                <table id="cveTable" class="cve-table">
+                    <thead>
+                        <tr>
+                            <th>CVE-ID</th>
+                            <th>Library</th>
+                            <th>Fix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="3" class="empty-table">
+                                <i class="fas fa-database"></i>
+                                <p>CVEs will appear here after analysis</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Vulnerabilities Section -->
+        <section class="section">
+            <h2><i class="fas fa-exclamation-triangle"></i> Detected Vulnerabilities</h2>
+            <div id="vulnerabilitiesList" class="vulnerabilities-list">
+                <div class="empty-state">
+                    <i class="fas fa-check-circle"></i>
+                    <p>No vulnerabilities detected. Great job!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="status">
+                <span id="lastUpdated">Last updated: --:--:--</span>
+                <span id="fileCount" class="file-count">
+                    <i class="fas fa-file-code"></i> 0 files analyzed
+                </span>
+            </div>
+        </footer>
+
+        <!-- Context Source Indicator -->
+        <div class="source-indicator" id="sourceIndicator">
+            <i class="fas fa-database"></i>
+            <span>Context source: <span id="currentSource">Manual</span></span>
+            <span class="last-updated" id="lastContextUpdate">Just now</span>
+        </div>
+    </div>
+
+    <script>
+        const vscode = acquireVsCodeApi();
+        
+        // DOM Elements
+        const loadingElement = document.getElementById('loading');
+        const mainContent = document.getElementById('mainContent');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const scanBtn = document.getElementById('scanBtn');
+        const updateContextBtn = document.getElementById('updateContextBtn');
+        const fetchContextBtn = document.getElementById('fetchContextBtn');
+        const taskContext = document.getElementById('taskContext');
+        
+        // Context UI Elements
+        const sprintValue = document.getElementById('sprintValue');
+        const taskValue = document.getElementById('taskValue');
+        const summaryText = document.getElementById('summaryText');
+        const priorityValue = document.getElementById('priorityValue');
+        const assigneeValue = document.getElementById('assigneeValue');
+        const statusValue = document.getElementById('statusValue');
+        const contextSource = document.getElementById('contextSource');
+        const currentSource = document.getElementById('currentSource');
+        const sourceIndicator = document.getElementById('sourceIndicator');
+        const lastContextUpdate = document.getElementById('lastContextUpdate');
+        const lastUpdated = document.getElementById('lastUpdated');
+        const fileCount = document.getElementById('fileCount');
+        const suggestionsList = document.getElementById('suggestionsList');
+        const vulnerabilitiesList = document.getElementById('vulnerabilitiesList');
+        const cveTableBody = document.querySelector('#cveTable tbody');
+
+        // Show main content after loading
+        setTimeout(() => {
+            loadingElement.style.display = 'none';
+            mainContent.style.display = 'block';
+        }, 500);
+
+        // Event Listeners
+        analyzeBtn.addEventListener('click', () => {
+            vscode.postMessage({ command: 'analyzeCode' });
+        });
+
+        scanBtn.addEventListener('click', () => {
+            vscode.postMessage({ command: 'scanProject' });
+        });
+
+        updateContextBtn.addEventListener('click', () => {
+            const context = taskContext.value;
+            if (!context.trim()) {
+                showNotification('Please enter some context first', 'warning');
+                return;
+            }
+            vscode.postMessage({ 
+                command: 'updateContext', 
+                context: context 
+            });
+        });
+
+        fetchContextBtn.addEventListener('click', () => {
+            vscode.postMessage({ command: 'fetchContext', source: 'auto' });
+        });
+
+        // Dropdown for context sources
+        document.querySelectorAll('.dropdown-menu a').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const source = e.target.dataset.source;
+                vscode.postMessage({ command: 'fetchContext', source: source });
+                
+                // Update dropdown text
+                const dropdownBtn = document.querySelector('.dropdown-toggle');
+                dropdownBtn.innerHTML = `<i class="fas fa-download"></i> ${source.charAt(0).toUpperCase() + source.slice(1)}`;
+            });
+        });
+
+        // Handle messages from extension
+        window.addEventListener('message', event => {
+            const message = event.data;
+            
+            switch (message.command) {
+                case 'updateAnalysis':
+                    updateUI(message.data);
+                    break;
+                case 'updateContextUI':
+                    updateContextDisplay(message.data);
+                    break;
+            }
+        });
+
+        function updateContextDisplay(contextData) {
+            console.log('Updating context display:', contextData);
+            
+            // Update context textarea
+            if (contextData.summary && contextData.summary !== 'Working on general development tasks. No specific context detected.') {
+                taskContext.value = contextData.summary;
+            }
+            
+            // Update context summary display
+            sprintValue.textContent = contextData.sprint || 'Current Sprint';
+            taskValue.textContent = contextData.task || 'General Development';
+            summaryText.textContent = contextData.summary || 'No context summary available';
+            
+            // Update priority with styling
+            const priority = contextData.priority || 'Medium';
+            priorityValue.textContent = priority;
+            priorityValue.className = 'summary-value priority-' + priority.toLowerCase();
+            
+            assigneeValue.textContent = contextData.assignee || 'Developer';
+            statusValue.textContent = contextData.status || 'In Progress';
+            
+            // Update source indicators
+            const source = contextData.source || 'manual';
+            contextSource.textContent = `Source: ${source}`;
+            currentSource.textContent = source.charAt(0).toUpperCase() + source.slice(1);
+            
+            // Update timestamp
+            const now = new Date();
+            lastContextUpdate.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            // Highlight source indicator
+            sourceIndicator.style.opacity = '1';
+            setTimeout(() => {
+                sourceIndicator.style.opacity = '0.7';
+            }, 1000);
+            
+            // Save to state for persistence
+            vscode.setState({ lastContext: contextData });
+        }
+
+        function updateUI(data) {
+            console.log('Updating UI with data:', data);
+            
+            // Update context display
+            if (data.context) {
+                updateContextDisplay(data.context);
+            }
+            
+            // Update suggestions
+            if (data.suggestions && data.suggestions.length > 0) {
+                suggestionsList.innerHTML = '';
+                data.suggestions.forEach(suggestion => {
+                    const suggestionElement = document.createElement('div');
+                    suggestionElement.className = 'suggestion-item';
+                    suggestionElement.innerHTML = `
+                        <div class="suggestion-header">
+                            <h4>${suggestion.title}</h4>
+                            <span class="cve-badge">${suggestion.cve}</span>
+                        </div>
+                        <p>${suggestion.description}</p>
+                        <button class="btn btn-small view-fix-btn" data-cve="${suggestion.cve}" data-suggestion="${suggestion.title}">
+                            <i class="fas fa-wrench"></i> View Fix
+                        </button>
+                        <div class="code-block">
+                            <pre><code>${suggestion.fix}</code></pre>
+                        </div>
+                    `;
+                    suggestionsList.appendChild(suggestionElement);
+                });
+            } else {
+                suggestionsList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-lightbulb"></i>
+                        <p>No security suggestions needed. Great job!</p>
+                    </div>
+                `;
+            }
+
+            // Update vulnerabilities
+            if (data.vulnerabilities && data.vulnerabilities.length > 0) {
+                vulnerabilitiesList.innerHTML = '';
+                data.vulnerabilities.forEach(vuln => {
+                    const severityClass = `severity-${vuln.severity}`;
+                    const vulnerabilityElement = document.createElement('div');
+                    vulnerabilityElement.className = 'vulnerability-item';
+                    vulnerabilityElement.innerHTML = `
+                        <div class="vulnerability-header">
+                            <h4>${vuln.title}</h4>
+                            <span class="cve-badge">${vuln.cve}</span>
+                            <span class="severity-badge ${severityClass}">${vuln.severity.toUpperCase()}</span>
+                        </div>
+                        <p>${vuln.description}</p>
+                        <div class="vulnerability-meta">
+                            <span><i class="fas fa-file"></i> ${vuln.file}</span>
+                            <span><i class="fas fa-code"></i> Line ${vuln.line}</span>
+                        </div>
+                    `;
+                    vulnerabilitiesList.appendChild(vulnerabilityElement);
+                });
+            } else {
+                vulnerabilitiesList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <p>No vulnerabilities detected. Great job!</p>
+                    </div>
+                `;
+            }
+
+            // Update CVE table
+            if (data.cveLookup && data.cveLookup.length > 0) {
+                cveTableBody.innerHTML = '';
+                data.cveLookup.forEach(cve => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><code>${cve.cveId}</code></td>
+                        <td>${cve.library}</td>
+                        <td>${cve.fix}</td>
+                    `;
+                    cveTableBody.appendChild(row);
+                });
+            } else {
+                cveTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="empty-table">
+                            <i class="fas fa-database"></i>
+                            <p>CVEs will appear here after analysis</p>
+                        </tr>
+                    </td>
+                `;
+            }
+
+            // Update footer
+            const now = new Date();
+            lastUpdated.textContent = `Last updated: ${now.toLocaleTimeString()}`;
+            const issueCount = data.vulnerabilities ? data.vulnerabilities.length : 0;
+            fileCount.innerHTML = `<i class="fas fa-file-code"></i> ${issueCount} issue${issueCount !== 1 ? 's' : ''} found`;
+
+            // Add event listeners to "View Fix" buttons
+            document.querySelectorAll('.view-fix-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const cveId = e.target.dataset.cve;
+                    const suggestion = e.target.dataset.suggestion;
+                    vscode.postMessage({
+                        command: 'viewFix',
+                        cveId: cveId,
+                        suggestion: suggestion
+                    });
+                });
+            });
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 300);
+                }, 3000);
+            }, 100);
+        }
+
+        // Load saved context on startup
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedState = vscode.getState();
+            if (savedState && savedState.lastContext) {
+                updateContextDisplay(savedState.lastContext);
+            }
+            
+            // Show initial state
+            setTimeout(() => {
+                if (!savedState || !savedState.lastContext) {
+                    showNotification('Ready to analyze your code! Click "Analyze Current File" to start.', 'info');
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
